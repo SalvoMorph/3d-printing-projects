@@ -6,17 +6,19 @@ A toothpick jar shaped like a fly agaric mushroom. The cream jar is the stem and
 
 ## How it works
 
-**Jar.** The jar is 60 mm across with a 55.2 mm inner diameter. Its usable inner height is 67.5 mm, so standard 65 mm toothpicks stand upright with 2.5 mm to spare. The threaded neck is 3.4 mm narrower than the body, so the cap ends up flush with the jar. Inside, a 45° chamfer leads from the body into the neck, so the jar prints without supports.
+**Jar.** The jar is 60 mm across with a 55.2 mm inner diameter and straight walls all the way up, so every toothpick stands upright, even along the wall. Its usable inner height is 67.5 mm, which leaves 2.5 mm of headroom for standard 65 mm toothpicks.
 
-**Thread.** The thread is a smooth single-start "eccentric twist" profile with a 3 mm pitch and 0.8 mm depth. The cap thread has 0.4 mm radial clearance. If your printer prints tight, raise it with `--fit`.
+**Thread.** The thread is a single-start, right-handed trapezoidal thread (clockwise to close) with a 4 mm pitch, 1.4 mm depth and 45° flanks. The 45° flanks let both the jar and the cap print upright without supports. The cap thread is the jar thread pushed out by 0.5 mm (`--fit`) all round, which leaves 0.35 mm on the flanks. The thread runs about 2.5 turns, 1.5 of them at full depth, and engages roughly 0.9 mm radially. Both threads fade out over the last 2 mm at each end. That gives a gentle lead-in that finds the thread without cross-threading, and leaves no thin, sharp thread start that could snap off.
 
-**Cap.** The cap is 80 mm wide. Its underside slopes at 45° from the jar up to the rim, and the inside of the dome is a 45° cone with a 27 mm flat ceiling. So the cap prints upright, rim on the bed, with no supports and without filling the dome with plastic.
+**Stop.** The cap does not stop on the thread. The jar rim has a 1.5 mm 45° outer chamfer that seats in the 45° cone inside the cap. Tightening presses these two cone surfaces together, so the load is spread over a full ring and the cap centres itself, while the thread flanks only carry the screwing force. The script checks the fit with a boolean test along the whole screw path. The cap comes off in 15° steps over four full turns without ever touching the jar, and the only contact in the closed position is on the seat.
 
-**Dispensing hole.** The 4.5 mm hole sits 20 mm from the axis, near the edge of the neck. A funnel inside the cap guides the toothpicks into it. A 4.5 mm hole lets one toothpick through at a time (sometimes two). Smaller holes jam and larger ones let out bunches.
+**Cap.** The cap is 80 mm wide, with a 68 mm rim that covers the 14 mm threaded band at the top of the jar. Its underside slopes at 45° from the rim, and the inside of the dome is a 45° cone with a 31 mm flat ceiling. So the cap prints upright, rim on the bed, with no supports and without filling the dome with plastic.
+
+**Dispensing hole.** The 4.5 mm hole sits 23 mm from the axis, just inside the jar wall. A funnel inside the cap guides the toothpicks into it. A 4.5 mm hole lets one toothpick through at a time (sometimes two). Smaller holes jam and larger ones let out bunches.
 
 **Dots.** Each of the 12 white dots is a flat disc 1.2 mm thick with a low dome on top. They print flat on the bed and glue into matching pockets in the cap (0.15 mm clearance). The ring-shaped dot goes around the hole. A single-extruder printer can then make a two-colour mushroom without filament changes.
 
-The assembled jar is 80 mm wide and 92 mm high.
+The assembled jar is 80 mm wide and 91 mm high.
 
 ## Print settings
 
@@ -24,23 +26,38 @@ All three parts are PLA: red for the cap, white (or cream) for the jar and the d
 
 | Part | Layer | Ironing | Time | Filament |
 |---|---|---|---|---|
-| `jar.stl` | 0.24 mm | topmost surface only (the rest is hidden inside) | 1 h 58 m | 43 g |
-| `cap.stl` | 0.16 mm | every top surface | 1 h 51 m | 27 g |
+| `thread_test.stl` (print first) | 0.20 mm | off | 1 h 12 m | 25 g |
+| `jar.stl` | 0.24 mm | topmost surface only (the rest is hidden inside) | 1 h 58 m | 44 g |
+| `cap.stl` | 0.16 mm | every top surface | 1 h 49 m | 27 g |
 | `dots.stl` | 0.16 mm | every top surface | 19 m | 2 g |
-| **Total** | | | **4 h 08 m** | **72 g** |
+| **Total (without the test)** | | | **4 h 06 m** | **73 g** |
 
 The settings aim for better quality in less time:
 
 - **Quality where it shows.** The curved cap and the dot domes use 0.16 mm layers, so the steps are smaller. The outer wall prints at 40 mm/s with lower acceleration, the seam sits at the back, and top layers are monotonic and ironed.
 - **Speed where it doesn't.** The jar's straight walls look the same at 0.24 mm. Its 2.4 mm wall is printed as 5 perimeters only, with no slow narrow infill strips. Hidden perimeters run at 90 mm/s and infill at 120 mm/s, within the 10–13 mm³/s of the PLA profiles. The cap gets 3 perimeters and adaptive cubic infill, printed every 2 layers. Ironing is skipped on the jar's hidden inside floor.
 
-With the earlier settings (0.20 mm everywhere, PETG jar) the same parts took 6 h 33 m. None of the parts need supports.
+With the earlier settings (0.20 mm everywhere, PETG jar) the parts took 6 h 33 m. None of the parts need supports.
 
 ## Assembly
 
-1. Before printing the whole jar, consider a quick fit test of the thread. Cut the top 15 mm of `jar.stl` and the bottom 15 mm of `cap.stl` in the slicer and screw them together.
+1. **Print `thread_test.stl` first.** It holds the top 17 mm of the jar and the rim of the cap, sliced exactly like the real parts. Scrape off any seam blob or stringing on the thread, then screw the ring on.
+   - It turns smoothly to the seat with a little play: print the real parts.
+   - It is stiff or binds: regenerate with `python generate.py --fit 0.6 --gcode` (0.7 if still tight) and test again.
+   - It wobbles a lot: try `--fit 0.4`.
 2. Glue the dots into their pockets with a drop of cyanoacrylate. The ring goes around the hole.
-3. Fill the jar with toothpicks standing up and screw the cap on.
+3. Fill the jar with toothpicks standing up and screw the cap on clockwise until it seats. Hand-tight is enough: the conical seat stops it.
+
+**Why the thread won't break or bind.** PLA is stiff and brittle, and an FDM print is weakest between layers. So the design avoids the usual failure points:
+
+- The thread is deep (1.4 mm) with flat 45° flanks, so it can't jump a turn or strip when it's tightened.
+- It has no thin starting tip, which is where printed threads usually chip.
+- The tightening load ends on the conical seat rather than on the thread.
+- The 2.4 mm jar wall continues under the thread instead of narrowing into a thin neck.
+- Both parts print upright, so each layer is a closed loop around the whole thread. Stripping a ridge would mean breaking filament along its length, not peeling layers apart.
+- PLA barely shrinks, so a 0.5 mm clearance that tests well stays good.
+
+The real risks are print artefacts: elephant's foot on the cap rim (compensated in the profile, with a lead-in chamfer), a seam blob or stringing on the thread, or a printer that over-extrudes. The test piece catches all of them in an hour.
 
 PLA prints have fine gaps between the layers, so the jar holds toothpicks rather than loose food. Wash it by hand.
 
@@ -49,16 +66,17 @@ PLA prints have fine gaps between the layers, so the jar holds toothpicks rather
 | File | Description |
 |---|---|
 | `generate.py` | Parametric generator. Builds the models, the preview and (with `--gcode`) the G-code |
-| `jar.stl` | The jar with the threaded neck |
+| `jar.stl` | The jar with the external thread and the seating chamfer |
 | `cap.stl` | The mushroom cap with the internal thread, dot pockets and dispensing hole |
 | `dots.stl` | The 12 dots laid out flat on one plate |
+| `thread_test.stl` | The top of the jar and the rim of the cap side by side, to test the thread fit first |
 | `print_overrides.ini` | PrusaSlicer settings used for command-line slicing |
 | `preview.png` | Assembled views, the parts, and a section with the jar full of toothpicks |
 
 ## Customising
 
 ```
-python generate.py [--inner-diameter 55.2] [--toothpick-length 65] [--hole 4.5] [--fit 0.4]
+python generate.py [--inner-diameter 55.2] [--toothpick-length 65] [--hole 4.5] [--fit 0.5]
                    [--gcode] [--layer 0.16] [--no-preview]
 ```
 
@@ -67,8 +85,8 @@ python generate.py [--inner-diameter 55.2] [--toothpick-length 65] [--hole 4.5] 
 | `--inner-diameter` | 55.2 | Jar inner diameter. The capacity scales with its square (50 mm holds about 450) |
 | `--toothpick-length` | 65 | The jar height follows it, leaving 2.5 mm of headroom |
 | `--hole` | 4.5 | Dispensing hole diameter |
-| `--fit` | 0.4 | Radial clearance of the cap thread |
-| `--gcode` | off | Also slice the three parts with PrusaSlicer in PLA (jar and dots with `--white-filament`, cap with `--cap-filament`) |
+| `--fit` | 0.5 | Radial clearance of the cap thread (0.35 mm on the flanks). Raise it if the test ring binds |
+| `--gcode` | off | Also slice the parts and the thread test with PrusaSlicer in PLA (jar and dots with `--white-filament`, cap with `--cap-filament`) |
 | `--layer` | per part | Same layer height for every part (default: jar 0.24, cap and dots 0.16) |
 
 The cap size and the dot layout (`R_CAP`, `CAP_H`, `DOTS`) are in the `PARAMETERS` section of `generate.py`.

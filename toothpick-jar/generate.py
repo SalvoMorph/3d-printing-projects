@@ -5,11 +5,12 @@ A jar that holds ~550 toothpicks standing up, closed by a screw-on mushroom-cap 
 A fixed hole through one of the cap's dots lets one toothpick out at a time: tip the jar towards it.
 
 Generates:
-  jar.stl          -> the jar ("stem") with an external thread on the neck (print upright, no supports)
+  jar.stl          -> the jar ("stem") with an external thread and a 45 degree seating chamfer at the rim (upright, no supports)
   cap.stl          -> the mushroom cap: internal thread, 45 degree underside, dispensing hole (print upright,
                       rim on the bed, no supports)
   dots.stl         -> the white dots, flat side down, to glue into the shallow pockets of the cap
                       (the ring-shaped one goes around the hole)
+  thread_test.stl  -> top of the jar neck + bottom ring of the cap: print it first to check the thread fit
   preview.png
   (+ *_<layer>mm_<material>.gcode with --gcode)
 
@@ -25,7 +26,7 @@ import os
 import sys
 
 import numpy as np
-from manifold3d import CrossSection, Manifold
+from manifold3d import Manifold, Mesh
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 SEG = 96
@@ -37,7 +38,8 @@ def _args():
     p.add_argument("--inner-diameter", type=float, default=55.2, help="jar inner diameter, mm (default: 55.2)")
     p.add_argument("--toothpick-length", type=float, default=65.0, help="toothpick length, mm (default: 65)")
     p.add_argument("--hole", type=float, default=4.5, help="dispensing hole diameter, mm (default: 4.5)")
-    p.add_argument("--fit", type=float, default=0.4, help="radial clearance of the lid thread, mm (default: 0.4)")
+    p.add_argument("--fit", type=float, default=0.5,
+                   help="radial clearance of the cap thread, mm (default: 0.5 = 0.35 mm on the 45 degree flanks)")
     p.add_argument("--gcode", action="store_true", help="also generate the G-code with PrusaSlicer")
     p.add_argument("--layer", type=float, default=None,
                    help="same layer height for every part (default: jar 0.24, cap and dots 0.16)")
@@ -59,26 +61,34 @@ IN_R = ARGS.inner_diameter / 2
 WALL = 2.4
 R = IN_R + WALL                 # jar outer radius
 FLOOR = 2.0
-NECK_H = 12.0                   # threaded neck
-NECK_R = R - 3.4                # neck core radius: the cap skirt ends up flush with the jar body
-NECK_IN_R = NECK_R - 2.2
-THREAD_E, PITCH = 0.8, 3.0      # eccentric-twist thread: depth and pitch
+TOP_NECK = FLOOR + TP_L + 2.5   # jar height: usable inner height = toothpick + 2.5 mm, straight walls up to the top
+# Thread: single-start, right-handed (clockwise to close), trapezoidal with 45 degree flanks, so both the
+# jar and the cap print upright without supports. It is cut on the outside of the full-width jar wall (no
+# narrower neck), so every toothpick stands straight up to the rim. Its ends fade out over LEAD mm: a gentle
+# lead-in that helps the cap find the thread and leaves no thin, sharp thread start that could snap off.
+PITCH = 4.0
+THREAD_D = 1.4                  # thread depth (radial)
+LEAD = 2.0
+NECK_H = 14.0                   # threaded part of the jar, covered by the cap
+BODY_H = TOP_NECK - NECK_H      # where the thread zone starts (and the cap rim ends)
 FIT = ARGS.fit
-LID_GAP = 0.5                   # gap between the neck top and the cap ceiling
-BODY_H = TP_L + 2.5 + FLOOR - NECK_H - LID_GAP   # usable inner height = toothpick + 2.5 mm
+R_OPEN = R + FIT + THREAD_D     # cap radius at the root of its thread
+R_RIM = R_OPEN + 2.2            # outer radius of the cap rim
+# Stop: the jar rim has a 45 degree outer chamfer that seats in the 45 degree cone inside the cap. Tightening
+# presses two cone surfaces together (self-centring, load spread over a ring) instead of loading the thread.
+RIM_CH = 1.5
+CEIL = TOP_NECK - RIM_CH - (R_OPEN - R)   # where the cap's inner cone starts, at radius R_OPEN
 HOLE_D = ARGS.hole
-HOLE_X = NECK_IN_R - 4.4        # hole position: as far out as the funnel allows
 FUNNEL_R = HOLE_D / 2 + 2.0
+HOLE_X = IN_R - FUNNEL_R - 0.4  # hole position: as far out as the funnel allows
 
-R_CAP, CAP_H = R + 10.0, 21.0   # mushroom cap radius and dome height
+R_CAP, CAP_H = R + 10.0, 26.0   # mushroom cap radius and dome height
 CAP_WALL = 7.0                  # minimum thickness of the dome above the inner cone
 DOT_DEPTH = 1.2                 # depth of the dot pockets = thickness of the dot base
 DOT_FIT = 0.15                  # radial clearance between dot and pocket
 
-TOP_NECK = BODY_H + NECK_H
-CEIL = TOP_NECK + LID_GAP       # cap ceiling at the rim of the neck
 CONE_Z0 = BODY_H + 2.0
-CAP_Z = CONE_Z0 + (R_CAP - R)   # 45 degree underside up to the rim of the cap
+CAP_Z = CONE_Z0 + (R_CAP - R_RIM)   # 45 degree underside up to the rim of the cap
 
 # dots: (distance from the axis, angle in radians, radius). The first one is the ring around the hole.
 DOTS = [(HOLE_X, 0.0, 5.0), (0, 0, 6.0), (17, 2.1, 4.5), (19, 4.0, 5.5), (28, 1.1, 4.0),
@@ -91,9 +101,35 @@ def cyl(h, r, r2=None, seg=SEG):
     return Manifold.cylinder(h, r, r if r2 is None else r2, seg)
 
 
-def thread(r, z0, h):
-    cs = CrossSection.circle(r, SEG).translate([THREAD_E, 0])
-    return Manifold.extrude(cs, h, n_divisions=int(h * 6), twist_degrees=360 * h / PITCH).translate([0, 0, z0])
+def thread_profile(theta, z):
+    """Height (0..1) of the jar thread at angle theta and height z: trapezoid, 45 degree flanks."""
+    flat = PITCH / 2 - THREAD_D                         # width of the crest and of the root
+    s = np.mod(z - PITCH * theta / (2 * np.pi), PITCH)   # right-handed helix
+    return np.clip(np.minimum((s - flat) / THREAD_D, (PITCH - s) / THREAD_D), 0.0, 1.0)
+
+
+def fade(z, z0, z1):
+    """0 outside [z0, z1], ramping linearly to 1 over LEAD mm at both ends."""
+    return np.clip(np.minimum(z - z0, z1 - z) / LEAD, 0.0, 1.0)
+
+
+def radial_solid(z0, z1, rfun, nt=360, dz=0.1):
+    """Closed solid between z0 and z1 whose radius at (theta, z) is rfun(theta, z)."""
+    nz = int(round((z1 - z0) / dz)) + 1
+    th, zz = np.meshgrid(np.linspace(0, 2 * np.pi, nt, endpoint=False), np.linspace(z0, z1, nz))
+    rr = rfun(th, zz)
+    v = np.stack([rr * np.cos(th), rr * np.sin(th), zz], -1).reshape(-1, 3)
+    v = np.vstack([v, [[0, 0, z0], [0, 0, z1]]])
+    idx = np.arange(nz * nt).reshape(nz, nt)
+    a, b = idx[:-1], np.roll(idx[:-1], -1, 1)
+    c, d = idx[1:], np.roll(idx[1:], -1, 1)
+    bot, top = nz * nt, nz * nt + 1
+    tris = np.vstack([np.stack([a, b, d], -1).reshape(-1, 3), np.stack([a, d, c], -1).reshape(-1, 3),
+                      np.stack([np.full(nt, bot), np.roll(idx[0], -1), idx[0]], -1),
+                      np.stack([np.full(nt, top), idx[-1], np.roll(idx[-1], -1)], -1)])
+    m = Manifold(Mesh(vert_properties=v.astype(np.float32), tri_verts=tris.astype(np.uint32)))
+    assert m.status().name == "NoError", m.status()
+    return m
 
 
 def ellipsoid(a, b, c, seg=SEG):
@@ -122,22 +158,27 @@ def cap_point(r, ang):
 
 
 # ----------------------------------------------------------------- JAR
-jar = cyl(BODY_H, R) + cyl(NECK_H, NECK_R).translate([0, 0, BODY_H]) + thread(NECK_R, BODY_H + 1.0, NECK_H - 2.0)
-jar = jar - (cyl(BODY_H - 3.2 - FLOOR, IN_R).translate([0, 0, FLOOR])
-             + cyl(3.2, IN_R, NECK_IN_R).translate([0, 0, BODY_H - 3.2])
-             + cyl(NECK_H + 1, NECK_IN_R).translate([0, 0, BODY_H - 0.01]))
+JAR_T0, JAR_T1 = BODY_H + 0.5, CEIL       # jar thread zone (fades out at both ends, below the rim chamfer)
+thread_zone = radial_solid(BODY_H - 0.5, TOP_NECK - RIM_CH,
+                           lambda t, z: R + THREAD_D * thread_profile(t, z) * fade(z, JAR_T0, JAR_T1))
+jar = (cyl(BODY_H, R) + thread_zone + cyl(RIM_CH, R, R - RIM_CH).translate([0, 0, TOP_NECK - RIM_CH])
+       - cyl(TOP_NECK, IN_R).translate([0, 0, FLOOR]))
 
 # ----------------------------------------------------------------- CAP
-cap = (cyl(2.0, R).translate([0, 0, BODY_H])
-       + cyl(R_CAP - R, R, R_CAP).translate([0, 0, CONE_Z0])
+cap = (cyl(2.0, R_RIM).translate([0, 0, BODY_H])
+       + cyl(R_CAP - R_RIM, R_RIM, R_CAP).translate([0, 0, CONE_Z0])
        + (ellipsoid(R_CAP, R_CAP, CAP_H) ^ cyl(CAP_H + 1, R_CAP + 1)).translate([0, 0, CAP_Z]))
 
-# inside: thread, then a 45 degree cone (prints without supports, saves plastic) up to a small flat ceiling
-R_IN = NECK_R + FIT
+# inside: thread, then a 45 degree cone (the seat for the jar rim; prints without supports, saves plastic)
+# up to a small flat ceiling. The cap thread is the jar thread pushed out by FIT everywhere, so the two never
+# touch at any point of the screw path; its ridges fade out at both ends too, and the rim has a lead-in chamfer.
+CAP_T0, CAP_T1 = BODY_H, CEIL
+R_IN = R_OPEN
 ceil_top = CAP_Z + CAP_H - CAP_WALL
 R_FLAT = max(8.0, R_IN - (ceil_top - CEIL))
-cavity = (cyl(NECK_H + LID_GAP + 0.01, R_IN).translate([0, 0, BODY_H - 0.01])
-          + thread(R_IN, BODY_H + 0.6, NECK_H - 1.2)
+cavity = (radial_solid(BODY_H - 0.01, CEIL + 0.001,
+                       lambda t, z: R_OPEN - THREAD_D * (1 - thread_profile(t, z)) * fade(z, CAP_T0, CAP_T1))
+          + cyl(0.6, R_OPEN + 0.6, R_OPEN).translate([0, 0, BODY_H - 0.02])
           + cyl(R_IN - R_FLAT, R_IN, R_FLAT).translate([0, 0, CEIL]))
 
 z_entry = CEIL + (R_IN - HOLE_X)          # where the hole axis meets the inner cone
@@ -194,11 +235,18 @@ def on_bed(m):
     return m.translate([105 - (lo[0] + hi[0]) / 2, 105 - (lo[1] + hi[1]) / 2, -lo[2]])
 
 
-STL = {name: os.path.join(OUT, name + ".stl") for name in ("jar", "cap", "dots")}
+# thread test: the top of the jar neck and the bottom ring of the cap, side by side (~20 g, under an hour).
+# Print it first: if the ring does not screw on smoothly, regenerate with a larger --fit.
+test_neck = (jar ^ cyl(TOP_NECK - BODY_H + 4, R + 1).translate([0, 0, BODY_H - 3])).translate([0, 0, -(BODY_H - 3)])
+test_ring = (cap ^ cyl(TOP_NECK - BODY_H, R_RIM + 1.5).translate([0, 0, BODY_H])).translate([0, 0, -BODY_H])
+thread_test = test_neck.translate([-R - 6, 0, 0]) + test_ring.translate([R_RIM + 6, 0, 0])
+
+STL = {name: os.path.join(OUT, name + ".stl") for name in ("jar", "cap", "dots", "thread_test")}
 tj, tc, td = to_trimesh(on_bed(jar)), to_trimesh(on_bed(cap)), to_trimesh(on_bed(dots_flat))
 tj.export(STL["jar"]); tc.export(STL["cap"]); td.export(STL["dots"])
+to_trimesh(on_bed(thread_test)).export(STL["thread_test"])
 
-inside_h = CEIL - FLOOR
+inside_h = TOP_NECK - FLOOR
 n_tp = int(math.pi * IN_R ** 2 * 0.80 / (math.pi * (TP_D / 2 + 0.05) ** 2))
 total_h = CAP_Z + CAP_H + 0.32 * DOTS[1][2]
 print(f"JAR  {2 * R:.1f} x {TOP_NECK:.1f} mm, inner {2 * IN_R:.1f} mm, usable height {inside_h:.1f} mm "
@@ -251,7 +299,8 @@ if ARGS.gcode:
     generate_gcode([(STL["jar"], ARGS.white_filament, "PLA", 0.24, ["--ironing-type=topmost"]),
                     (STL["cap"], ARGS.cap_filament, "PLA", 0.16,
                      ["--ironing-type=top", "--infill-every-layers=2", "--perimeters=3"]),
-                    (STL["dots"], ARGS.white_filament, "PLA", 0.16, ["--ironing-type=top"])])
+                    (STL["dots"], ARGS.white_filament, "PLA", 0.16, ["--ironing-type=top"]),
+                    (STL["thread_test"], ARGS.white_filament, "PLA", 0.20, ["--ironing=0"])])
 
 if ARGS.no_preview:
     sys.exit(0)
