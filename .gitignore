@@ -1,0 +1,19 @@
+# Sliced G-code: printer-specific, regenerate with `python generate.py --gcode` or PrusaSlicer
+*.gcode
+*.bgcode
+
+# Third-party model, not published
+lather-bowl/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+.claude/
