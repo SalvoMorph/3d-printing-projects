@@ -11,11 +11,13 @@ All parts are designed for a small print bed (Anycubic i3 Mega S, 210 × 210 mm)
 | [Espresso cup tower](espresso-cup-tower/) | Stack of 3 Voronoi-patterned shelves for a 24 × 24 × 33 cm cabinet: holds 20 espresso cups and 14 saucers | PETG | ~41 h, ~578 g |
 | [Tea cup shelf](tea-cup-shelf/) | Raised two-module Voronoi shelf for a 30 × 24 × 33 cm cabinet: 6 tea cups below, 6 above | PETG | ~22 h 40 m, ~344 g |
 | [Remote holder](remote-holder/) | Desk block with 3 tilted slots for remotes, an AirPods case pocket, steel-shot ballast and a removable Xbox controller stand | PLA | ~16 h, ~235 g |
+| [Mushroom toothpick jar](toothpick-jar/) | Screw-top jar for ~550 toothpicks with a fly agaric cap; a fixed hole in one of the dots lets them out one at a time | PETG + PLA | ~6 h 30 m, ~74 g |
 
 <p>
-  <img src="espresso-cup-tower/preview_voronoi.png" width="32%" alt="Espresso cup tower">
-  <img src="tea-cup-shelf/preview.png" width="32%" alt="Tea cup shelf">
-  <img src="remote-holder/preview.png" width="32%" alt="Remote holder">
+  <img src="espresso-cup-tower/preview_voronoi.png" width="24%" alt="Espresso cup tower">
+  <img src="tea-cup-shelf/preview.png" width="24%" alt="Tea cup shelf">
+  <img src="remote-holder/preview.png" width="24%" alt="Remote holder">
+  <img src="toothpick-jar/preview.png" width="24%" alt="Mushroom toothpick jar">
 </p>
 
 ## Repository layout
@@ -46,7 +48,7 @@ python generate.py
 
 Projects with command-line options show them with `python generate.py -h`. The others keep their measurements in a `PARAMETERS` section at the top of the script.
 
-To generate G-code automatically, the scripts call `prusa-slicer-console` (PrusaSlicer 2.9). They default to the author's local PrusaSlicer presets, so pass your own with `--printer-preset` and `--filament-preset`.
+To generate G-code automatically, the scripts call `prusa-slicer-console` (PrusaSlicer 2.9). They default to the author's local PrusaSlicer presets, so pass your own with `--printer-preset` and the filament options listed by `-h`.
 
 ## License
 
