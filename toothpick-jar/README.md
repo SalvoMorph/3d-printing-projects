@@ -20,16 +20,21 @@ The assembled jar is 80 mm wide and 92 mm high.
 
 ## Print settings
 
-Sliced in PrusaSlicer with `print_overrides.ini` (0.20 mm layers, 3 perimeters, 15% gyroid infill, ironing on all top surfaces):
+All three parts are PLA: red for the cap, white (or cream) for the jar and the dots. Sliced in PrusaSlicer with `print_overrides.ini` plus a few per-part settings that `generate.py --gcode` adds:
 
-| Part | Material | Time | Filament |
-|---|---|---|---|
-| `jar.stl` | White PETG | 3 h 34 m | 41 g |
-| `cap.stl` | Red PLA | 2 h 41 m | 31 g |
-| `dots.stl` | White PETG | 18 m | 2 g |
-| **Total** | | **6 h 33 m** | **74 g** |
+| Part | Layer | Ironing | Time | Filament |
+|---|---|---|---|---|
+| `jar.stl` | 0.24 mm | topmost surface only (the rest is hidden inside) | 1 h 58 m | 43 g |
+| `cap.stl` | 0.16 mm | every top surface | 1 h 51 m | 27 g |
+| `dots.stl` | 0.16 mm | every top surface | 19 m | 2 g |
+| **Total** | | | **4 h 08 m** | **72 g** |
 
-None of the parts need supports.
+The settings aim for better quality in less time:
+
+- **Quality where it shows.** The curved cap and the dot domes use 0.16 mm layers, so the steps are smaller. The outer wall prints at 40 mm/s with lower acceleration, the seam sits at the back, and top layers are monotonic and ironed.
+- **Speed where it doesn't.** The jar's straight walls look the same at 0.24 mm. Its 2.4 mm wall is printed as 5 perimeters only, with no slow narrow infill strips. Hidden perimeters run at 90 mm/s and infill at 120 mm/s, within the 10–13 mm³/s of the PLA profiles. The cap gets 3 perimeters and adaptive cubic infill, printed every 2 layers. Ironing is skipped on the jar's hidden inside floor.
+
+With the earlier settings (0.20 mm everywhere, PETG jar) the same parts took 6 h 33 m. None of the parts need supports.
 
 ## Assembly
 
@@ -37,7 +42,7 @@ None of the parts need supports.
 2. Glue the dots into their pockets with a drop of cyanoacrylate. The ring goes around the hole.
 3. Fill the jar with toothpicks standing up and screw the cap on.
 
-PLA and PETG prints have fine gaps between the layers, so the jar holds toothpicks rather than loose food. Wash it by hand.
+PLA prints have fine gaps between the layers, so the jar holds toothpicks rather than loose food. Wash it by hand.
 
 ## Files
 
@@ -54,7 +59,7 @@ PLA and PETG prints have fine gaps between the layers, so the jar holds toothpic
 
 ```
 python generate.py [--inner-diameter 55.2] [--toothpick-length 65] [--hole 4.5] [--fit 0.4]
-                   [--gcode] [--layer 0.20] [--no-preview]
+                   [--gcode] [--layer 0.16] [--no-preview]
 ```
 
 | Option | Default | Meaning |
@@ -63,8 +68,8 @@ python generate.py [--inner-diameter 55.2] [--toothpick-length 65] [--hole 4.5] 
 | `--toothpick-length` | 65 | The jar height follows it, leaving 2.5 mm of headroom |
 | `--hole` | 4.5 | Dispensing hole diameter |
 | `--fit` | 0.4 | Radial clearance of the cap thread |
-| `--gcode` | off | Also slice the three parts with PrusaSlicer (jar and dots with `--white-filament`, cap with `--cap-filament`) |
-| `--layer` | 0.20 | Layer height for the G-code |
+| `--gcode` | off | Also slice the three parts with PrusaSlicer in PLA (jar and dots with `--white-filament`, cap with `--cap-filament`) |
+| `--layer` | per part | Same layer height for every part (default: jar 0.24, cap and dots 0.16) |
 
 The cap size and the dot layout (`R_CAP`, `CAP_H`, `DOTS`) are in the `PARAMETERS` section of `generate.py`.
 

@@ -15,7 +15,7 @@ Generates:
 
 Usage:
   python generate.py                 # STL + preview
-  python generate.py --gcode         # also slice with PrusaSlicer (jar and dots in PETG, cap in PLA)
+  python generate.py --gcode         # also slice with PrusaSlicer (all parts in PLA, with ironing)
   python generate.py --inner-diameter 50 --hole 5
 Requires: pip install manifold3d trimesh matplotlib numpy  (and PrusaSlicer for --gcode)
 All dimensions are in mm.
@@ -39,14 +39,15 @@ def _args():
     p.add_argument("--hole", type=float, default=4.5, help="dispensing hole diameter, mm (default: 4.5)")
     p.add_argument("--fit", type=float, default=0.4, help="radial clearance of the lid thread, mm (default: 0.4)")
     p.add_argument("--gcode", action="store_true", help="also generate the G-code with PrusaSlicer")
-    p.add_argument("--layer", type=float, default=0.20, help="layer height for the G-code (default: 0.20)")
+    p.add_argument("--layer", type=float, default=None,
+                   help="same layer height for every part (default: jar 0.24, cap and dots 0.16)")
     p.add_argument("--no-preview", action="store_true", help="skip the PNG rendering (faster)")
     p.add_argument("--prusaslicer", default=r"C:\Program Files\Prusa3D\PrusaSlicer\prusa-slicer-console.exe",
                    help="path to prusa-slicer-console.exe")
     p.add_argument("--printer-preset", default="Anycubic i3 Mega S - PLA ROSSO",
                    help="PrusaSlicer printer preset name (file in %%APPDATA%%\\PrusaSlicer\\printer)")
     p.add_argument("--cap-filament", default="PLA ROSSO @MEGA", help="filament preset for the cap")
-    p.add_argument("--white-filament", default="PETG BIANCO TAZZE @MEGA", help="filament preset for jar and dots")
+    p.add_argument("--white-filament", default="PLA VELOCE @MEGA", help="filament preset for jar and dots")
     return p.parse_args()
 
 
@@ -210,7 +211,7 @@ print(f"ASSEMBLED  {2 * R_CAP:.0f} mm wide, {total_h:.0f} mm high")
 
 
 # ----------------------------------------------------------------- G-CODE (PrusaSlicer command line)
-def generate_gcode(jobs, layer):
+def generate_gcode(jobs):
     """Slices with the user's presets + print_overrides.ini (a full print preset crashes the 2.9.6 CLI)."""
     import re
     import subprocess
@@ -218,14 +219,15 @@ def generate_gcode(jobs, layer):
     printer = os.path.join(cfg, "printer", ARGS.printer_preset + ".ini")
     overrides = os.path.join(OUT, "print_overrides.ini")
     tot_m = tot_g = 0.0
-    for stl, fil, mat in jobs:
+    for stl, fil, mat, layer, extra in jobs:
+        layer = ARGS.layer or layer
         filament = os.path.join(cfg, "filament", fil + ".ini")
         for p in (ARGS.prusaslicer, printer, filament, overrides):
             if not os.path.exists(p):
                 sys.exit(f"ERROR: cannot find {p}")
         out = stl[:-4] + f"_{layer:.2f}mm_{mat}.gcode"
         r = subprocess.run([ARGS.prusaslicer, "--load", printer, "--load", filament, "--load", overrides,
-                            f"--layer-height={layer}", "--export-gcode", "--output", out, stl],
+                            f"--layer-height={layer}", *extra, "--export-gcode", "--output", out, stl],
                            capture_output=True, text=True)
         if r.returncode != 0 or not os.path.exists(out):
             sys.exit(f"ERROR: PrusaSlicer failed on {os.path.basename(stl)} (exit code {r.returncode})\n"
@@ -241,10 +243,15 @@ def generate_gcode(jobs, layer):
 
 
 if ARGS.gcode:
-    print(f"Slicing (layer {ARGS.layer} mm)...")
-    generate_gcode([(STL["jar"], ARGS.white_filament, "PETG"),
-                    (STL["cap"], ARGS.cap_filament, "PLA"),
-                    (STL["dots"], ARGS.white_filament, "PETG")], ARGS.layer)
+    # Straight jar walls look the same at 0.24 mm: thicker layers save time there. The curved cap and the
+    # dot domes get 0.16 mm layers (smaller steps). The thick cap needs only 3 perimeters, with its sparse
+    # infill printed every 2 layers.
+    # Ironing: on every top surface of cap and dots; on the jar only the topmost one (the rest is hidden inside).
+    print("Slicing...")
+    generate_gcode([(STL["jar"], ARGS.white_filament, "PLA", 0.24, ["--ironing-type=topmost"]),
+                    (STL["cap"], ARGS.cap_filament, "PLA", 0.16,
+                     ["--ironing-type=top", "--infill-every-layers=2", "--perimeters=3"]),
+                    (STL["dots"], ARGS.white_filament, "PLA", 0.16, ["--ironing-type=top"])])
 
 if ARGS.no_preview:
     sys.exit(0)
