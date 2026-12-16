@@ -29,6 +29,12 @@ Notes
 - E-steps 384 = factory value, never calibrated.
 - No bed PID (M304) in stock firmware: the bed uses bang-bang control.
 
+Calibrated values after flashing knutwurst 1.6.0 (Marlin 2.1.2.7), saved with M500 on 2026-12-16:
+  M92 E425.30                   ; e-steps, 3 runs of 100 mm (393 -> 446.6 -> 425.3, last run exact)
+  M301 P17.86 I1.09 D73.17      ; hotend PID, M303 E0 S210 C8
+  M304 P70.71 I13.70 D243.30    ; bed PID, M303 E-1 S60 C8
+  M412 S0                       ; runout sensor off: it triggered with filament loaded
+
 After flashing (OctoPrint terminal):
   M502                          ; load new firmware defaults
   M500                          ; save
