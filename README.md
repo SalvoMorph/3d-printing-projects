@@ -12,6 +12,8 @@ All parts are designed for a small print bed (Anycubic i3 Mega S, 210 × 210 mm)
 | [Tea cup shelf](tea-cup-shelf/) | Raised two-module Voronoi shelf for a 30 × 24 × 33 cm cabinet: 6 tea cups below, 6 above | PETG | ~22 h 40 m, ~344 g |
 | [Remote holder](remote-holder/) | Desk block with 3 tilted slots for remotes, an AirPods case pocket, steel-shot ballast and a removable Xbox controller stand | PLA | ~16 h, ~235 g |
 | [Mushroom toothpick jar](toothpick-jar/) | Screw-top jar for ~550 toothpicks with a fly agaric cap; a fixed hole in one of the dots lets them out one at a time | PLA | ~4 h 05 m, ~73 g |
+| [Fan heater hook](fan-heater-hook/) | Hangs a small fan heater by its handle under a towel radiator, 60 mm from the wall; locks between two tubes without screws | PETG | ~58 m, ~24 g |
+| [Radiator hangers](radiator-hangers/) | J-shaped hangers for towels and bathrobes that lock between two tubes of a towel radiator without screws | PETG | ~18 m, ~7 g each |
 
 <p>
   <img src="espresso-cup-tower/preview_voronoi.png" width="24%" alt="Espresso cup tower">
