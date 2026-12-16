@@ -48,7 +48,13 @@ python generate.py
 
 Projects with command-line options show them with `python generate.py -h`. The others keep their measurements in a `PARAMETERS` section at the top of the script.
 
-To generate G-code automatically, the scripts call `prusa-slicer-console` (PrusaSlicer 2.9). They default to the author's local PrusaSlicer presets, so pass your own with `--printer-preset` and the filament options listed by `-h`.
+To generate G-code automatically, the scripts call `prusa-slicer-console` (PrusaSlicer 2.9). They default to the author's local PrusaSlicer presets, which are published in [prusaslicer](prusaslicer/); pass your own with `--printer-preset` and the filament options listed by `-h`.
+
+## Printer setup
+
+- [prusaslicer](prusaslicer/): the PrusaSlicer printer, print and filament presets.
+- [firmware](firmware/): EEPROM backup of the stock firmware and the values calibrated after flashing knutwurst Marlin.
+- [bed-level-test](bed-level-test/) and [linear-advance-test](linear-advance-test/): calibration prints.
 
 ## License
 
