@@ -35,6 +35,8 @@ Calibrated values after flashing knutwurst 1.6.0 (Marlin 2.1.2.7), saved with M5
   M304 P70.71 I13.70 D243.30    ; bed PID, M303 E-1 S60 C8
   M412 S0                       ; runout sensor off: it triggered with filament loaded
   M900 K0.6                     ; Linear Advance, red PLA at 210 C (linear-advance-test, best lines K 0.5-0.7)
+                                ; white PETG at 240 C: K 0.8 (best lines 0.7-1.0), not saved in EEPROM.
+                                ; PrusaSlicer filament start G-code sets K per filament: PLA 0.6, PETG 0.8.
 
 Manual mesh bed leveling, 5x5, saved with M500 on 2026-12-16 (from M420 V):
          X0       X1       X2       X3       X4

@@ -32,7 +32,7 @@ python generate.py
 The defaults are for PLA on the i3 Mega S: 210 °C nozzle, 65 °C bed, 4.4 mm retraction, saved bed mesh enabled with `M420 S1`. For PETG, for example:
 
 ```powershell
-python generate.py --hotend 240 --bed 75 --retract 4 --k-end 2.0
+python generate.py --hotend 240 --bed 75 --retract 4 --flow 0.95 --k-end 2.0
 ```
 
 `python generate.py -h` lists every option. The G-code is written next to the script and is not tracked in git.

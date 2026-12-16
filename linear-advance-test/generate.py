@@ -29,6 +29,7 @@ p.add_argument("--retract-speed", type=float, default=40, help="retraction speed
 p.add_argument("--accel", type=int, default=1250, help="print acceleration, mm/s2")
 p.add_argument("--bed-size", type=float, default=210, help="side of the square bed, mm")
 p.add_argument("--filament", type=float, default=1.75, help="filament diameter, mm")
+p.add_argument("--flow", type=float, default=1.0, help="extrusion multiplier, as in the filament preset")
 p.add_argument("--output", default=None, help="G-code file (default: next to this script)")
 a = p.parse_args()
 
@@ -44,7 +45,7 @@ fil_area = math.pi * (a.filament / 2) ** 2
 
 def e_per_mm(width, height):
     """Filament length per mm of path, with PrusaSlicer's rounded-rectangle line section."""
-    return ((width - height) * height + math.pi * (height / 2) ** 2) / fil_area
+    return a.flow * ((width - height) * height + math.pi * (height / 2) ** 2) / fil_area
 
 
 E = e_per_mm(a.width, a.layer)
