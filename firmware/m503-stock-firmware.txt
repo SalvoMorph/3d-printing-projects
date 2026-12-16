@@ -1,0 +1,39 @@
+Anycubic i3 Mega S - EEPROM backup (M503) before flashing knutwurst Marlin 1.6.0
+Firmware at backup time: Marlin 1.1.0-RC8 (Anycubic stock)
+Date: 2026-12-16
+
+echo:Steps per unit:
+  M92 X80.00 Y80.00 Z400.00 E384.00
+echo:Maximum feedrates (mm/s):
+  M203 X500.00 Y500.00 Z6.00 E60.00
+echo:Maximum Acceleration (mm/s2):
+  M201 X3000 Y2000 Z60 E10000
+echo:Accelerations: P=printing, R=retract and T=travel
+  M204 P1000.00 R3000.00 T1000.00
+echo:Advanced variables: S=Min feedrate, T=Min travel feedrate, B=min segment time (us), X/Y/Z/E jerk (mm/s)
+  M205 S0.00 T0.00 B20000 X10.00 Y10.00 Z0.40 E5.00
+echo:Home offset (mm)
+  M206 X0.00 Y0.00 Z0.00
+echo:Z2 Endstop adjustment (mm):
+  M666 Z0.00
+echo:Material heatup parameters:
+  M145 S0 H180 B70 F0
+  M145 S1 H240 B110 F0
+echo:PID settings:
+  M301 P20.78 I1.21 D88.85
+echo:Filament settings: Disabled
+  M200 D1.75
+  M200 D0
+
+Notes
+- E-steps 384 = factory value, never calibrated.
+- No bed PID (M304) in stock firmware: the bed uses bang-bang control.
+
+After flashing (OctoPrint terminal):
+  M502                          ; load new firmware defaults
+  M500                          ; save
+  M503                          ; check new values
+  M92 E384                      ; only if the new default differs, until e-steps are calibrated
+  M303 E0 S210 C8 U1            ; hotend PID autotune (U1 = apply result)
+  M303 E-1 S60 C8 U1            ; bed PID autotune
+  M500                          ; save
